@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Midnight Slip</title>
+<meta name="description" content="A 3D drift racing game through Yerevan and the Ararat valley, on phone or computer.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#04080b">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Midnight Slip"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--ink:#f3f6f4;--dim:#a9b6b5;--hot:#e4ff3c;--bad:#ff4a4a;--panel:rgba(5,10,13,.82);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#04080b;color:var(--ink);color-scheme:dark;font:500 18px/1.4 "Barlow Condensed","Arial Narrow",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input{font:inherit;color:inherit}
+h1,h2{margin:0;font-style:italic;font-weight:800;line-height:.95}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* menus */
+.scr{position:fixed;inset:0;overflow-y:auto;padding:clamp(18px,4vh,52px) clamp(18px,4vw,64px)}
+.scr>div{width:min(440px,100%)}
+#menu{background:linear-gradient(90deg,rgba(3,7,9,.9),rgba(3,7,9,.62) 440px,transparent 720px)}
+#menu h1{font-size:clamp(50px,8vh,84px)}
+#menu p.sub{margin:6px 0 clamp(12px,2.4vh,26px);color:var(--dim);font-size:19px}
+.mid{background:rgba(3,7,9,.66);display:grid;place-items:center}
+.mid>div{background:var(--panel);padding:28px 30px;border-radius:6px;width:min(520px,100%)}
+.mid h2{font-size:46px;margin-bottom:14px}
+fieldset{border:0;padding:0;margin:0 0 clamp(8px,1.5vh,16px)}
+legend{padding:0 0 5px;color:var(--dim);font-size:16px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{flex:1 1 0;min-height:44px;padding:5px 12px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:4px;cursor:pointer;font-weight:600;white-space:nowrap}
+.opts button[aria-pressed=true]{background:var(--ink);color:#071013;border-color:var(--ink)}
+.opts.sw button{flex:0 0 44px;padding:0;background:var(--c)}
+.opts.sw button[aria-pressed=true]{background:var(--c);outline:3px solid var(--ink);outline-offset:2px}
+.opts.sw{gap:11px;padding:3px}
+.go,.act{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.07);cursor:pointer;font-weight:700;font-size:20px}
+.go{background:var(--hot);border-color:var(--hot);color:#0b1200;font-size:28px;font-style:italic;font-weight:800;min-height:58px}
+.row{display:flex;gap:8px}
+button:hover{filter:brightness(1.18)}
+button:focus-visible,input:focus-visible,.pad :focus{outline:3px solid var(--hot)!important;outline-offset:2px}
+.note{color:var(--dim);font-size:16px;margin:4px 0 0;min-height:22px}
+.warn{color:#ffd0a0;font-size:16px;margin:8px 0}
+label.sl{display:grid;grid-template-columns:150px 1fr;align-items:center;min-height:44px}
+input[type=range]{width:100%;accent-color:var(--hot);height:30px}
+table{width:100%;border-collapse:collapse;font-size:18px}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500}
+tr.me td{color:var(--hot);font-weight:700}
+.big{font-size:62px;font-weight:800;font-style:italic;line-height:1;font-variant-numeric:tabular-nums}
+
+/* race display */
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+#hud>*{position:absolute}
+#tl{left:28px;top:22px}#tr{right:28px;top:22px;text-align:right}
+#hud small{display:block;font-size:17px;color:#d3dcda;font-weight:500}
+#hud b{display:block;font-size:44px;line-height:1;font-weight:800;font-style:italic}
+#hud b+small{margin-top:4px}
+#spd{right:28px;bottom:22px;text-align:right}
+#spd b{font-size:92px;line-height:.82}
+#rev{width:230px;height:10px;background:rgba(255,255,255,.16);margin-top:10px;transform:skewX(-14deg);overflow:hidden}
+#rev i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(.2)}
+#map{left:24px;bottom:20px;width:190px;height:190px}
+#combo{left:50%;top:17%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .2s}
+#combo.on{opacity:1}
+#combo b{font-size:64px}
+#combo .x{color:var(--hot);font-size:38px;font-weight:800;font-style:italic;line-height:1}
+#chain{width:220px;height:5px;background:rgba(255,255,255,.2);margin:7px auto 0}
+#chain i{display:block;height:100%;background:var(--hot);transform-origin:0 0}
+#msg{left:50%;top:40%;transform:translateX(-50%);font-size:40px;font-weight:800;font-style:italic;white-space:nowrap;opacity:0}
+#msg.pop{animation:pop 1.3s both}
+#msg.bad{color:var(--bad)}
+@keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(1.5)}12%,70%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-22px)}}
+@media (prefers-reduced-motion:reduce){#msg.pop{opacity:1}}
+#cnt{left:50%;top:40%;transform:translate(-50%,-50%);font-size:190px;font-weight:800;font-style:italic;line-height:1}
+#wrong{left:50%;top:27%;transform:translateX(-50%);color:var(--bad);font-size:44px;font-weight:800}
+#help{left:50%;bottom:26px;transform:translateX(-50%);font-size:18px;text-align:center;width:min(620px,46vw);transition:opacity .6s}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#04080b;padding:20px}
+#load h1{font-size:64px}
+@media(max-width:760px){#map{width:120px;height:120px}#spd b{font-size:60px}#rev{width:130px}#hud b{font-size:32px}#combo b{font-size:44px}#msg{font-size:28px}body:not(.touch) #help{display:none}}
+@media(max-height:700px) and (hover:hover){.opts button{min-height:38px}.opts.sw button{min-height:40px;flex-basis:40px}.go{min-height:48px;font-size:24px}.act{min-height:42px}}
+@media(max-height:700px){#menu h1{font-size:46px}}
+
+/* touch */
+#tc{display:none;position:fixed;inset:0;touch-action:none;z-index:2}
+body.touch #hud:not(.hide)~#tc{display:block}
+#menu:not(.hide)~#tc,#pause:not(.hide)~#tc,#over:not(.hide)~#tc,#ctl:not(.hide)~#tc,#set:not(.hide)~#tc{display:none!important}
+.scr{z-index:3}#load{z-index:4}
+#tS{position:absolute;left:0;top:0;bottom:0;width:52%}
+#tP{position:absolute;left:calc(104px + env(safe-area-inset-left));top:calc(100% - 74px - env(safe-area-inset-bottom));width:150px;height:62px;margin:-31px 0 0 -75px;border-radius:31px;background:rgba(5,10,13,.42);border:1px solid rgba(255,255,255,.34);pointer-events:none;opacity:.75}
+#tP.dn{opacity:1}
+#tP i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:var(--ink)}
+#tP::before,#tP::after{content:"";position:absolute;top:50%;width:9px;height:9px;margin-top:-5px;border:solid rgba(255,255,255,.7);border-width:0 0 2px 2px;transform:rotate(45deg);left:12px}
+#tP::after{left:auto;right:12px;transform:rotate(-135deg)}
+.tb{position:absolute;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(5,10,13,.46);color:var(--ink);font-weight:700;font-style:italic;font-size:21px;touch-action:none}
+.tb.dn{background:var(--ink);color:#071013}
+#tD{right:calc(18px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:112px;height:112px;font-size:28px;font-weight:800;background:rgba(228,255,60,.86);color:#0b1200;border-color:var(--hot)}
+#tD.dn{background:#fff}
+#tB{right:calc(112px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:76px;height:76px}
+#tG{display:none;right:calc(18px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:100px;height:100px;font-size:26px}
+body.pedal #tG{display:block}
+body.pedal #tD{bottom:calc(134px + env(safe-area-inset-bottom));width:100px;height:100px}
+body.pedal #tB{right:calc(126px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom))}
+#tT{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(84px + env(safe-area-inset-top));display:flex;gap:6px}
+#tT button{width:46px;height:46px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(5,10,13,.46);color:var(--ink);display:grid;place-items:center;padding:0;touch-action:none}
+#tT svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tOnly{display:none}body.touch .tOnly{display:block}body.touch label.tOnly{display:grid}body.touch table.tOnly{display:table}body.touch .pcOnly{display:none!important}
+body.touch #tl{left:calc(16px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top))}body.touch #tr{right:calc(16px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+body.touch #hud b{font-size:36px}body.touch #combo b{font-size:46px}body.touch #combo .x{font-size:30px}body.touch #combo{top:12%}
+body.touch #map{left:calc(12px + env(safe-area-inset-left));top:calc(80px + env(safe-area-inset-top));bottom:auto;width:96px;height:96px}
+body.touch #spd{right:auto;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+body.touch #spd b{font-size:52px}body.touch #rev{width:112px;height:7px;margin:6px auto 0}
+body.touch #help{display:block;bottom:auto;top:calc(10px + env(safe-area-inset-top));width:56vw;font-size:18px}
+body.touch #msg{font-size:32px}body.touch #cnt{font-size:140px}
+@media(orientation:portrait){
+ body.touch #combo{top:24%}body.touch #help{top:43%;width:min(330px,84vw)}body.touch #cnt{top:33%}
+ body.touch #tP{top:calc(100% - 132px - env(safe-area-inset-bottom));left:92px}
+ body.touch #tD{right:14px;bottom:calc(76px + env(safe-area-inset-bottom))}body.touch #tB{right:30px;bottom:calc(204px + env(safe-area-inset-bottom))}
+ body.touch.pedal #tG{right:14px;bottom:calc(76px + env(safe-area-inset-bottom))}body.touch.pedal #tD{right:14px;bottom:calc(190px + env(safe-area-inset-bottom))}body.touch.pedal #tB{right:122px;bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media(orientation:portrait) and (max-width:900px){
+ #menu{padding-top:36vh;background:linear-gradient(180deg,rgba(3,7,9,.30) 0,transparent 13vh,transparent 27vh,rgba(3,7,9,.88) 39vh,rgba(3,7,9,.94))}
+ #menu>div{width:min(560px,100%);margin:0 auto}#menu h1{font-size:46px}}
+@media(hover:none) and (pointer:coarse){#bGo{position:sticky;bottom:0;z-index:1;box-shadow:0 30px 0 8px #05090c}}
+@media(max-height:480px){.scr{padding-top:14px;padding-bottom:14px}#menu{background:linear-gradient(90deg,rgba(3,7,9,.9),rgba(3,7,9,.66) 340px,transparent 520px)}#menu>div{width:min(360px,48vw)}#menu h1{font-size:38px}#menu p.sub{font-size:16px;margin:2px 0 8px}.mid>div{padding:16px 20px}.mid h2{font-size:34px;margin-bottom:6px}.big{font-size:44px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hide">
+  <div id="tl"><b id="h1v">0</b><small id="h1l"></small></div>
+  <div id="tr"><b id="h2v"></b><small id="h2l"></small></div>
+  <div id="combo"><b id="cPts">0</b><div class="x" id="cX">x1</div><small id="cAng"></small><div id="chain"><i></i></div></div>
+  <div id="msg"></div><div id="cnt"></div><div id="wrong" class="hide">Wrong way</div>
+  <canvas id="map" width="380" height="380"></canvas>
+  <div id="help"></div>
+  <div id="spd"><b id="sV">0</b><small id="sU"></small><div id="rev"><i></i></div></div>
+</div>
+
+<div id="menu" class="scr hide"><div>
+  <h1>Midnight Slip</h1>
+  <p class="sub">Yerevan after the rain, with Ararat watching.</p>
+  <fieldset><legend>Mode</legend><div class="opts" data-k="mode"></div></fieldset>
+  <fieldset><legend>Circuit</legend><div class="opts" data-k="track"></div></fieldset>
+  <fieldset><legend>Time of day</legend><div class="opts" data-k="time"></div></fieldset>
+  <fieldset id="fDiff"><legend>Rivals</legend><div class="opts" data-k="diff"></div></fieldset>
+  <fieldset><legend>Car</legend><div class="opts" data-k="car"></div><p class="note" id="carNote"></p></fieldset>
+  <fieldset><legend>Paint</legend><div class="opts sw" data-k="paint"></div></fieldset>
+  <button class="go" id="bGo">Drive</button>
+  <div class="row"><button class="act" id="bCtl">Controls</button><button class="act" id="bSet">Settings</button></div>
+  <p class="note" id="best"></p>
+  <p class="note" id="padNote"></p>
+</div></div>
+
+<div id="pause" class="scr mid hide"><div><h2>Paused</h2>
+  <p class="note" id="pauseWhy"></p>
+  <button class="go" id="bRes">Resume</button><button class="act" id="bAgain">Restart</button>
+  <button class="act" id="bCtl2">Controls</button><button class="act" id="bSet2">Settings</button><button class="act" id="bQuit">Quit to menu</button></div></div>
+
+<div id="over" class="scr mid hide"><div><h2 id="oT"></h2><div class="big" id="oB"></div><p class="note" id="oN"></p><table id="oL"></table>
+  <button class="go" id="bRe">Go again</button><button class="act" id="bMenu">Main menu</button></div></div>
+
+<div id="ctl" class="scr mid hide"><div style="width:min(680px,100%)"><h2>Controls</h2>
+  <table class="tOnly"><tr><td>Steer</td><td>Put your left thumb anywhere on the left half and slide it</td></tr><tr><td>Gas</td><td>Automatic. You can switch to a pedal in Settings</td></tr><tr><td>Drift</td><td>Big yellow button, the handbrake</td></tr><tr><td>Brake, reverse</td><td>Brake button. Keep holding to back up</td></tr><tr><td>View</td><td>Turn the phone sideways for a wider view</td></tr></table>
+  <table class="pcOnly"><tr><th></th><th>Controller</th><th>Keyboard</th><th>Mouse</th></tr>
+  <tr><td>Steer</td><td>Left stick or D-pad</td><td>A D or arrows</td><td>Move left and right</td></tr>
+  <tr><td>Gas</td><td>Right trigger</td><td>W or up</td><td>Left button</td></tr>
+  <tr><td>Brake, reverse</td><td>Left trigger</td><td>S or down</td><td>Right button</td></tr>
+  <tr><td>Handbrake</td><td>A or RB</td><td>Space</td><td>Middle button or Space</td></tr>
+  <tr><td>Camera</td><td>Y</td><td>C</td><td></td></tr>
+  <tr><td>Reset car</td><td>X</td><td>R</td><td></td></tr>
+  <tr><td>Pause</td><td>Menu</td><td>Esc or P</td><td></td></tr></table>
+  <p style="margin:14px 0 0"><strong>To drift:</strong> turn in, tap the handbrake, then stay on the gas. Steer into the corner for more angle and let go to straighten up. Flick the other way to link the next corner.</p>
+  <button class="go back">Back</button></div></div>
+
+<div id="set" class="scr mid hide"><div><h2>Settings</h2>
+  <fieldset><legend>Graphics</legend><div class="opts" data-k="q"></div></fieldset>
+  <fieldset class="tOnly"><legend>Gas</legend><div class="opts" data-k="gas"></div></fieldset>
+  <fieldset><legend>Speed</legend><div class="opts" data-k="unit"></div></fieldset>
+  <fieldset><legend>Camera shake</legend><div class="opts" data-k="shake"></div></fieldset>
+  <label class="sl" for="vS">Effects volume<input id="vS" type="range" min="0" max="10" step="1"></label>
+  <label class="sl" for="vM">Music volume<input id="vM" type="range" min="0" max="10" step="1"></label>
+  <label class="sl tOnly" for="vT">Steering response<input id="vT" type="range" min="2" max="10" step="1"></label>
+  <label class="sl pcOnly" for="vP">Mouse steering<input id="vP" type="range" min="2" max="10" step="1"></label>
+  <button class="act" id="bFull">Toggle full screen</button>
+  <button class="go back">Back</button>
+  <p class="note">Car model adapted from Car Concept by Eric Chadwick, Darmstadt Graphics Group, CC BY 4.0. Smoke from Babylon.js Assets, CC BY 4.0. Scanned stone, asphalt, paving, trees, street furniture and evening sky from Poly Haven, CC0.</p></div></div>
+
+<div id="tc"><div id="tS"></div><div id="tP"><i></i></div>
+  <div id="tT"><button id="tR" aria-label="Reset car"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg></button><button id="tC" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button id="tPa" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <button class="tb" id="tB">Brake</button><button class="tb" id="tG">Gas</button><button class="tb" id="tD">Drift</button></div>
+
+<div id="load"><h1>Midnight Slip</h1><p id="loadT">Wetting the streets…</p></div>
+<script>addEventListener('error',e=>{const l=document.getElementById('load');if(l&&!l.classList.contains('hide'))document.getElementById('loadT').textContent='The game could not start. Check the internet connection and reload. It needs a browser with WebGL 2. '+(e.message||'')},true)</script>
+<script type="module" src="game.js"></script>
+<script>
+if('serviceWorker'in navigator&&isSecureContext)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const go=()=>{if(!window.midnightSlip)return setTimeout(go,1500);const u=performance.getEntriesByType('resource').map(e=>e.name).filter(n=>n.startsWith(location.origin)&&!/sw\.js/.test(n));r.active.postMessage([location.href.split('#')[0].split('?')[0],...new Set([...u,...FONTS.map(f=>new URL(f,location.href).href),new URL('manifest.webmanifest',location.href).href,new URL('icon-192.png',location.href).href])])};go()}).catch(()=>{})});
+performance.setResourceTimingBufferSize?.(600);const FONTS=["barlow-condensed-latin-500-normal.woff2", "barlow-condensed-latin-600-normal.woff2", "barlow-condensed-latin-700-italic.woff2", "barlow-condensed-latin-700-normal.woff2", "barlow-condensed-latin-800-italic.woff2", "noto-sans-armenian-armenian-700-normal.woff2"];
+</script>
+</body>
+</html>
